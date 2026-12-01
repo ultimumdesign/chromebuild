@@ -151,19 +151,29 @@
             bloomPass.strength = 1.2;
             bloomPass.radius = 0.5;
             
-            // FIX: Inject custom shader logic to calculate and preserve Alpha transparency for the Bloom glow
-            bloomPass.compositeMaterial.fragmentShader = bloomPass.compositeMaterial.fragmentShader.replace(
-              'gl_FragColor = ( texture2D( tDiffuse, vUv ) + vec4( 1.0 ) * texture2D( tBloom, vUv ) );',
-              `vec4 base = texture2D( tDiffuse, vUv );
-               vec4 bloom = texture2D( tBloom, vUv );
-               // Calculate brightness of the bloom to generate an alpha mask for the glow
-               float bloomLuma = dot(bloom.rgb, vec3(0.299, 0.587, 0.114));
-               gl_FragColor = base + bloom;
-               // Combine the base transparency with the new glowing transparency
-               gl_FragColor.a = max(base.a, min(bloomLuma * 2.0, 1.0));`
+            // FIX: Robust Regex to dynamically patch the Bloom Shader for Alpha Transparency in ANY Three.js version
+            const oldShader = bloomPass.compositeMaterial.fragmentShader;
+            bloomPass.compositeMaterial.fragmentShader = oldShader.replace(
+              /gl_FragColor\s*=\s*(.*?);/,
+              `vec4 original = $1;
+               vec4 base = texture2D(tDiffuse, vUv);
+               // Calculate just the bloom's added brightness
+               float bloomBright = dot(max(vec3(0.0), original.rgb - base.rgb), vec3(0.299, 0.587, 0.114));
+               // Preserve base alpha, and inject new alpha for the glowing pixels
+               gl_FragColor = vec4(original.rgb, max(base.a, min(bloomBright * 3.0, 1.0)));`
             );
+            
+            // Force the material properties to respect our new alpha channel
+            bloomPass.compositeMaterial.transparent = true;
+            bloomPass.compositeMaterial.needsUpdate = true;
 
-            const composer = new EffectComposer(renderer);
+            // Explicitly define an RGBA render target so the alpha channel isn't dropped during Composer passes
+            const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth - 320, window.innerHeight, {
+                format: THREE.RGBAFormat,
+                type: THREE.HalfFloatType
+            });
+            
+            const composer = new EffectComposer(renderer, renderTarget);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
             rendererRef.current.composer = composer;
