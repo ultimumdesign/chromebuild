@@ -178,18 +178,21 @@
                     void main() {
                         vec4 texel = texture2D(tDiffuse, vUv);
                         
-                        // The Bloom engine destroys the alpha channel (forces it to 1.0).
-                        // We completely ignore the broken alpha and calculate a fresh one
-                        // based purely on the pixel's color/luminance.
-                        
+                        // Calculate peak brightness of the pixel
                         float luma = max(max(texel.r, texel.g), texel.b);
                         
-                        // If the pixel is pure black (0.0), alpha becomes 0.0 (transparent).
-                        // If it has any significant brightness (> 0.15), alpha becomes 1.0 (solid).
-                        // This perfectly preserves the solid 3D metal while allowing the neon bloom to softly fade out!
-                        float alpha = smoothstep(0.0, 0.15, luma);
+                        // Use a slightly sharper cutoff to eliminate the faintest outer edges
+                        float alpha = smoothstep(0.02, 0.25, luma);
                         
-                        gl_FragColor = vec4(texel.rgb, alpha);
+                        // UN-PREMULTIPLY FIX: Prevent the "black blur / shadow" artifact.
+                        // By dividing the color by the alpha, we force the fading pixels 
+                        // to remain purely bright and colorful, rather than fading to dirty black.
+                        vec3 finalColor = texel.rgb;
+                        if (alpha > 0.0 && alpha < 1.0) {
+                            finalColor = finalColor / alpha;
+                        }
+                        
+                        gl_FragColor = vec4(finalColor, alpha);
                     }
                 `
             });
