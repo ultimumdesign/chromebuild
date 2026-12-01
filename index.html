@@ -47,6 +47,7 @@
         import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
         import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
         import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+        import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
         import { TTFLoader } from 'three/examples/jsm/loaders/TTFLoader.js';
         import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -151,21 +152,6 @@
             bloomPass.strength = 1.2;
             bloomPass.radius = 0.5;
             
-            // FIX: Bulletproof Multiline Regex to dynamically patch the Bloom Shader for Alpha Transparency in ANY Three.js version
-            const oldShader = bloomPass.compositeMaterial.fragmentShader;
-            bloomPass.compositeMaterial.fragmentShader = oldShader.replace(
-              /gl_FragColor\s*=\s*([\s\S]*?);/,
-              `vec4 original = $1;
-               // Calculate just the bloom's added brightness (no tDiffuse needed in composite pass)
-               float bloomBright = dot(original.rgb, vec3(0.299, 0.587, 0.114));
-               // Inject new alpha for the glowing pixels so they overlay correctly on transparent backgrounds
-               gl_FragColor = vec4(original.rgb, min(bloomBright * 3.0, 1.0));`
-            );
-            
-            // Force the material properties to respect our new alpha channel
-            bloomPass.compositeMaterial.transparent = true;
-            bloomPass.compositeMaterial.needsUpdate = true;
-
             // Explicitly define an RGBA render target so the alpha channel isn't dropped during Composer passes
             const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth - 320, window.innerHeight, {
                 format: THREE.RGBAFormat,
@@ -175,7 +161,33 @@
             const composer = new EffectComposer(renderer, renderTarget);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
+
+            // FIX: Bulletproof custom ShaderPass to force Alpha transparency on Bloom Glow
+            const alphaFixPass = new ShaderPass({
+                uniforms: { tDiffuse: { value: null } },
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform sampler2D tDiffuse;
+                    varying vec2 vUv;
+                    void main() {
+                        vec4 texel = texture2D(tDiffuse, vUv);
+                        // Calculate luminosity/brightness of the glowing pixel
+                        float brightness = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+                        // Force the Alpha channel to be visible wherever there is light
+                        gl_FragColor = vec4(texel.rgb, max(texel.a, brightness * 2.0));
+                    }
+                `
+            });
+            composer.addPass(alphaFixPass);
+
             rendererRef.current.composer = composer;
+            rendererRef.current.alphaFixPass = alphaFixPass;
 
             // Setup Accent Lights
             const leftLight = new THREE.PointLight(config.color1, config.lightIntensity, 100);
@@ -236,9 +248,11 @@
             if (config.transparentBg) {
               scene.background = null;
               renderer.setClearColor(0x000000, 0); // Transparent
+              if (renderer.alphaFixPass) renderer.alphaFixPass.enabled = true;
             } else {
               scene.background = new THREE.Color('#050508'); // Dark aesthetic bg
               renderer.setClearColor(0x050508, 1);
+              if (renderer.alphaFixPass) renderer.alphaFixPass.enabled = false;
             }
 
             // Update Lighting
