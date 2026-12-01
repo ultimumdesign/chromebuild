@@ -162,9 +162,19 @@
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
 
+            // Create a dedicated render target to capture the pure geometry silhouette (the mask)
+            const maskTarget = new THREE.WebGLRenderTarget(window.innerWidth - 320, window.innerHeight, {
+                format: THREE.RGBAFormat,
+                type: THREE.HalfFloatType
+            });
+            rendererRef.current.maskTarget = maskTarget;
+
             // FIX: Bulletproof custom ShaderPass to force Alpha transparency on Bloom Glow
             const alphaFixPass = new ShaderPass({
-                uniforms: { tDiffuse: { value: null } },
+                uniforms: { 
+                    tDiffuse: { value: null },
+                    tMask: { value: null }
+                },
                 vertexShader: `
                     varying vec2 vUv;
                     void main() {
@@ -174,16 +184,17 @@
                 `,
                 fragmentShader: `
                     uniform sampler2D tDiffuse;
+                    uniform sampler2D tMask;
                     varying vec2 vUv;
                     void main() {
-                        vec4 texel = texture2D(tDiffuse, vUv);
+                        vec4 bloomed = texture2D(tDiffuse, vUv);
+                        vec4 mask = texture2D(tMask, vUv);
                         
-                        // texel.a contains the clean alpha mask of the original 3D text geometry.
-                        // The Bloom engine bleeds RGB colors into the surrounding 0-alpha pixels,
-                        // causing the "black blur" artifact upon PNG export.
-                        // By multiplying the RGB by the alpha, we strictly clamp the color 
-                        // to the geometry's exact silhouette, eliminating all outside spill.
-                        gl_FragColor = vec4(texel.rgb * texel.a, texel.a);
+                        // mask.a contains the exact 100% crisp silhouette of the original geometry.
+                        // By using it as the final alpha, we strictly cut off the bloom 
+                        // at the edges of the text, preventing any bleed onto the transparent background, 
+                        // while perfectly preserving the glowing bloom ON the metal text itself.
+                        gl_FragColor = vec4(bloomed.rgb, mask.a);
                     }
                 `
             });
@@ -211,8 +222,16 @@
             const animate = () => {
               animationFrameId = requestAnimationFrame(animate);
               controls.update();
-              // Always use composer so bloom works on transparent bg
+              
               if (rendererRef.current && rendererRef.current.composer) {
+                // If transparency is enabled, capture the pure unbloomed geometry first to use as a mask
+                if (rendererRef.current.alphaFixPass.enabled) {
+                    renderer.setRenderTarget(rendererRef.current.maskTarget);
+                    renderer.render(scene, camera);
+                    renderer.setRenderTarget(null); // Reset to default screen target
+                    rendererRef.current.alphaFixPass.uniforms.tMask.value = rendererRef.current.maskTarget.texture;
+                }
+                
                 rendererRef.current.composer.render();
               } else {
                 renderer.render(scene, camera);
@@ -228,6 +247,9 @@
               camera.updateProjectionMatrix();
               renderer.setSize(width, height);
               composer.setSize(width, height);
+              if (rendererRef.current && rendererRef.current.maskTarget) {
+                  rendererRef.current.maskTarget.setSize(width, height);
+              }
             };
             window.addEventListener('resize', handleResize);
 
@@ -470,6 +492,13 @@
             try {
               // Force a synchronous render immediately before capture to ensure the buffer is fresh
               if (rendererRef.current.composer) {
+                // Ensure our mask is perfectly up to date for the export frame
+                if (rendererRef.current.alphaFixPass && rendererRef.current.alphaFixPass.enabled) {
+                    rendererRef.current.setRenderTarget(rendererRef.current.maskTarget);
+                    rendererRef.current.render(sceneRef.current, cameraRef.current);
+                    rendererRef.current.setRenderTarget(null);
+                    rendererRef.current.alphaFixPass.uniforms.tMask.value = rendererRef.current.maskTarget.texture;
+                }
                 rendererRef.current.composer.render();
               } else {
                 rendererRef.current.render(sceneRef.current, cameraRef.current);
