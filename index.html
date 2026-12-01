@@ -175,7 +175,10 @@
             const animate = () => {
               animationFrameId = requestAnimationFrame(animate);
               controls.update();
-              if (rendererRef.current && rendererRef.current.composer) {
+              // Bypass composer when transparent to preserve alpha channel
+              if (scene.background === null) {
+                renderer.render(scene, camera);
+              } else if (rendererRef.current && rendererRef.current.composer) {
                 rendererRef.current.composer.render();
               } else {
                 renderer.render(scene, camera);
@@ -430,7 +433,10 @@
             
             try {
               // Force a synchronous render immediately before capture
-              if (rendererRef.current.composer) {
+              if (sceneRef.current.background === null) {
+                // Bypass composer to preserve alpha channel
+                rendererRef.current.render(sceneRef.current, cameraRef.current);
+              } else if (rendererRef.current.composer) {
                 rendererRef.current.composer.render();
               } else {
                 rendererRef.current.render(sceneRef.current, cameraRef.current);
