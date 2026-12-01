@@ -151,6 +151,18 @@
             bloomPass.strength = 1.2;
             bloomPass.radius = 0.5;
             
+            // FIX: Inject custom shader logic to calculate and preserve Alpha transparency for the Bloom glow
+            bloomPass.compositeMaterial.fragmentShader = bloomPass.compositeMaterial.fragmentShader.replace(
+              'gl_FragColor = ( texture2D( tDiffuse, vUv ) + vec4( 1.0 ) * texture2D( tBloom, vUv ) );',
+              `vec4 base = texture2D( tDiffuse, vUv );
+               vec4 bloom = texture2D( tBloom, vUv );
+               // Calculate brightness of the bloom to generate an alpha mask for the glow
+               float bloomLuma = dot(bloom.rgb, vec3(0.299, 0.587, 0.114));
+               gl_FragColor = base + bloom;
+               // Combine the base transparency with the new glowing transparency
+               gl_FragColor.a = max(base.a, min(bloomLuma * 2.0, 1.0));`
+            );
+
             const composer = new EffectComposer(renderer);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
@@ -175,10 +187,8 @@
             const animate = () => {
               animationFrameId = requestAnimationFrame(animate);
               controls.update();
-              // Bypass composer when transparent to preserve alpha channel
-              if (scene.background === null) {
-                renderer.render(scene, camera);
-              } else if (rendererRef.current && rendererRef.current.composer) {
+              // Always use composer so bloom works on transparent bg
+              if (rendererRef.current && rendererRef.current.composer) {
                 rendererRef.current.composer.render();
               } else {
                 renderer.render(scene, camera);
@@ -432,11 +442,8 @@
             if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
             
             try {
-              // Force a synchronous render immediately before capture
-              if (sceneRef.current.background === null) {
-                // Bypass composer to preserve alpha channel
-                rendererRef.current.render(sceneRef.current, cameraRef.current);
-              } else if (rendererRef.current.composer) {
+              // Force a synchronous render immediately before capture to ensure the buffer is fresh
+              if (rendererRef.current.composer) {
                 rendererRef.current.composer.render();
               } else {
                 rendererRef.current.render(sceneRef.current, cameraRef.current);
