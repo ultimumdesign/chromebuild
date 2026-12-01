@@ -178,21 +178,12 @@
                     void main() {
                         vec4 texel = texture2D(tDiffuse, vUv);
                         
-                        // Calculate peak brightness of the pixel
-                        float luma = max(max(texel.r, texel.g), texel.b);
-                        
-                        // Use a slightly sharper cutoff to eliminate the faintest outer edges
-                        float alpha = smoothstep(0.02, 0.25, luma);
-                        
-                        // UN-PREMULTIPLY FIX: Prevent the "black blur / shadow" artifact.
-                        // By dividing the color by the alpha, we force the fading pixels 
-                        // to remain purely bright and colorful, rather than fading to dirty black.
-                        vec3 finalColor = texel.rgb;
-                        if (alpha > 0.0 && alpha < 1.0) {
-                            finalColor = finalColor / alpha;
-                        }
-                        
-                        gl_FragColor = vec4(finalColor, alpha);
+                        // texel.a contains the clean alpha mask of the original 3D text geometry.
+                        // The Bloom engine bleeds RGB colors into the surrounding 0-alpha pixels,
+                        // causing the "black blur" artifact upon PNG export.
+                        // By multiplying the RGB by the alpha, we strictly clamp the color 
+                        // to the geometry's exact silhouette, eliminating all outside spill.
+                        gl_FragColor = vec4(texel.rgb * texel.a, texel.a);
                     }
                 `
             });
