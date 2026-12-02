@@ -52,6 +52,17 @@
         import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
         const FONTS = {
+          'Chakra Petch (Mech)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/ChakraPetch-Bold.ttf', type: 'ttf' },
+          'Black Ops One (Stencil)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/blackopsone/BlackOpsOne-Regular.ttf', type: 'ttf' },
+          'Teko (Mecha)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/teko/static/Teko-Regular.ttf', type: 'ttf' },
+          'Michroma (Sleek)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/michroma/Michroma-Regular.ttf', type: 'ttf' },
+          'Rajdhani (Tech)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/rajdhani/Rajdhani-Bold.ttf', type: 'ttf' },
+          'Share Tech Mono': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/sharetechmono/ShareTechMono-Regular.ttf', type: 'ttf' },
+          'Audiowide (Future)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/audiowide/Audiowide-Regular.ttf', type: 'ttf' },
+          'Orbitron (Sci-Fi)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/orbitron/Orbitron-Regular.ttf', type: 'ttf' },
+          'Exo 2 (Space)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/exo2/Exo2-Bold.ttf', type: 'ttf' },
+          'Quantico (Digital)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/quantico/Quantico-Bold.ttf', type: 'ttf' },
+          'Electrolize (Tech)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/electrolize/Electrolize-Regular.ttf', type: 'ttf' },
           'Gothic Blackletter': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf', type: 'ttf' },
           'Death Metal': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/metalmania/MetalMania-Regular.ttf', type: 'ttf' },
           'Creepster': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/creepster/Creepster-Regular.ttf', type: 'ttf' },
@@ -62,22 +73,29 @@
           'Eater (Prickly)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/eater/Eater-Regular.ttf', type: 'ttf' },
           'Cyberpunk (Wallpoet)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/wallpoet/Wallpoet-Regular.ttf', type: 'ttf' },
           'Blocky (Diplomata)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/diplomata/Diplomata-Regular.ttf', type: 'ttf' },
+          'Pacifico (Brush)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf', type: 'ttf' },
+          'Press Start 2P (Pixel)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressStart2P-Regular.ttf', type: 'ttf' },
+          'Bangers (Comic)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/bangers/Bangers-Regular.ttf', type: 'ttf' },
+          'Monoton (Neon Line)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/monoton/Monoton-Regular.ttf', type: 'ttf' },
           'Sci-Fi Base': { url: 'https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', type: 'json' },
           'Y2K Chrome': { url: 'https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_regular.typeface.json', type: 'json' },
           'Industrial Chisel': { url: 'https://unpkg.com/three@0.160.0/examples/fonts/droid/droid_sans_bold.typeface.json', type: 'json' }
         };
 
         const MATERIALS = {
-          'Chrome': { color: 0xffffff, metalness: 1.0, roughness: 0.15 },
-          'Dark Matter': { color: 0x111116, metalness: 0.9, roughness: 0.1 },
-          'Blood Metal': { color: 0x880000, metalness: 1.0, roughness: 0.2 },
-          'Toxic Chrome': { color: 0x00ff33, metalness: 1.0, roughness: 0.15 },
-          'Gold': { color: 0xffcc00, metalness: 1.0, roughness: 0.2 },
-          'Rose Gold': { color: 0xffaa99, metalness: 1.0, roughness: 0.2 },
-          'Copper': { color: 0xff7744, metalness: 1.0, roughness: 0.25 },
-          'Obsidian': { color: 0x222222, metalness: 0.9, roughness: 0.05 },
-          'Silver': { color: 0xeeeeee, metalness: 1.0, roughness: 0.3 },
-          'Pearl': { color: 0xffffff, metalness: 0.5, roughness: 0.1 }
+          'Chrome': { color: 0xffffff, metalness: 1.0, roughness: 0.15, clearcoat: 1.0 },
+          'Brushed Metal': { color: 0xaaaaaa, metalness: 1.0, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.6, bumpMap: 'brushed', bumpScale: 0.15 },
+          'Galvanized Steel': { color: 0x888888, metalness: 1.0, roughness: 0.7, clearcoat: 0.2, bumpMap: 'galvanized', bumpScale: 0.25 },
+          'Iridescent': { color: 0xffffff, metalness: 0.3, roughness: 0.1, iridescence: 1.0, iridescenceIOR: 1.5, clearcoat: 1.0 },
+          'Dark Matter': { color: 0x111116, metalness: 0.9, roughness: 0.1, clearcoat: 0.5 },
+          'Blood Metal': { color: 0x880000, metalness: 1.0, roughness: 0.2, clearcoat: 0.8 },
+          'Toxic Chrome': { color: 0x00ff33, metalness: 1.0, roughness: 0.15, clearcoat: 1.0 },
+          'Gold': { color: 0xffcc00, metalness: 1.0, roughness: 0.2, clearcoat: 0.5 },
+          'Rose Gold': { color: 0xffaa99, metalness: 1.0, roughness: 0.2, clearcoat: 0.5 },
+          'Copper': { color: 0xff7744, metalness: 1.0, roughness: 0.25, clearcoat: 0.3 },
+          'Obsidian': { color: 0x222222, metalness: 0.9, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.1 },
+          'Silver': { color: 0xeeeeee, metalness: 1.0, roughness: 0.3, clearcoat: 0.5 },
+          'Pearl': { color: 0xffffff, metalness: 0.1, roughness: 0.2, iridescence: 0.8, iridescenceIOR: 1.2 }
         };
 
         function App() {
@@ -94,15 +112,21 @@
             meshSmoothness: 2,
             rowSpacing: 4.5,
             letterSpacing: 0.0,
+            textRotationX: 0,
+            textRotationY: 0,
             color1: '#00ccff', // Cyan left
             color2: '#ff0055', // Magenta right
             lightIntensity: 15.0,
+            lightAngle: 0,
+            lightZ: 5,
+            lightHeight: 5,
             bloomIntensity: 1.2,
             transparentBg: false
           });
 
           const [loading, setLoading] = useState(false);
-          const [exportedImage, setExportedImage] = useState(null); // Added state for the export modal
+          const [exportedImage, setExportedImage] = useState(null); 
+          const [isFontDropdownOpen, setIsFontDropdownOpen] = useState(false);
 
           const containerRef = useRef(null);
           const rendererRef = useRef(null);
@@ -162,6 +186,48 @@
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
 
+            // Generate Procedural Bump Maps for Brushed/Galvanized texturing (High-Res 1024x1024)
+            const texCanvas = document.createElement('canvas');
+            texCanvas.width = 1024; texCanvas.height = 1024;
+            const ctx = texCanvas.getContext('2d');
+            
+            // Brushed texture (High-density micro-scratches)
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 1024, 1024);
+            for (let i = 0; i < 15000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#000000';
+                ctx.globalAlpha = Math.random() * 0.15 + 0.05;
+                ctx.fillRect(0, Math.random() * 1024, 1024, Math.random() * 2.5); 
+            }
+            const brushedTex = new THREE.CanvasTexture(texCanvas);
+            brushedTex.wrapS = THREE.RepeatWrapping; brushedTex.wrapT = THREE.RepeatWrapping;
+            brushedTex.repeat.set(2, 2); // Scale up mapping for finer details
+            
+            // Galvanized texture (Zinc crystal polygons / Spangles)
+            ctx.globalAlpha = 1.0;
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 1024, 1024);
+            ctx.globalAlpha = 0.6;
+            for (let i = 0; i < 3000; i++) {
+                const lum = Math.floor(Math.random() * 255);
+                ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+                ctx.beginPath();
+                const cx = Math.random() * 1024;
+                const cy = Math.random() * 1024;
+                const r = Math.random() * 25 + 5;
+                for(let j=0; j<6; j++) {
+                    const a = (j/6) * Math.PI * 2;
+                    const r2 = r * (0.7 + Math.random()*0.3);
+                    ctx.lineTo(cx + Math.cos(a)*r2, cy + Math.sin(a)*r2);
+                }
+                ctx.fill();
+            }
+            const galvanizedTex = new THREE.CanvasTexture(texCanvas);
+            galvanizedTex.wrapS = THREE.RepeatWrapping; galvanizedTex.wrapT = THREE.RepeatWrapping;
+            galvanizedTex.repeat.set(3, 3); // Scale up for denser crystallization
+            
+            rendererRef.current.textures = { brushed: brushedTex, galvanized: galvanizedTex };
+
             // Create a dedicated render target to capture the pure geometry silhouette (the mask)
             const maskTarget = new THREE.WebGLRenderTarget(window.innerWidth - 320, window.innerHeight, {
                 format: THREE.RGBAFormat,
@@ -190,11 +256,10 @@
                         vec4 bloomed = texture2D(tDiffuse, vUv);
                         vec4 mask = texture2D(tMask, vUv);
                         
-                        // mask.a contains the exact 100% crisp silhouette of the original geometry.
-                        // By using it as the final alpha, we strictly cut off the bloom 
-                        // at the edges of the text, preventing any bleed onto the transparent background, 
-                        // while perfectly preserving the glowing bloom ON the metal text itself.
-                        gl_FragColor = vec4(bloomed.rgb, mask.a);
+                        // WebGL expects Premultiplied Alpha! If we just output mask.a without multiplying RGB, 
+                        // the browser composites it wrong and kills/washes out the glowing colors.
+                        // By multiplying bloomed.rgb * mask.a, the colors stay vibrant and intense on export!
+                        gl_FragColor = vec4(bloomed.rgb * mask.a, mask.a);
                     }
                 `
             });
@@ -226,8 +291,19 @@
               if (rendererRef.current && rendererRef.current.composer) {
                 // If transparency is enabled, capture the pure unbloomed geometry first to use as a mask
                 if (rendererRef.current.alphaFixPass.enabled) {
+                    const oldBg = scene.background;
+                    
+                    // Force background to be perfectly transparent during mask generation to prevent bloom smudging
+                    scene.background = null;
+                    renderer.setClearColor(0x000000, 0);
+                    
                     renderer.setRenderTarget(rendererRef.current.maskTarget);
                     renderer.render(scene, camera);
+                    
+                    // Restore solid black background so Bloom math operates correctly
+                    scene.background = oldBg;
+                    renderer.setClearColor(0x050508, 1);
+                    
                     renderer.setRenderTarget(null); // Reset to default screen target
                     rendererRef.current.alphaFixPass.uniforms.tMask.value = rendererRef.current.maskTarget.texture;
                 }
@@ -270,24 +346,38 @@
             if (!scene || !renderer) return;
 
             // Handle Background Transparency
-            if (config.transparentBg) {
-              scene.background = null;
-              renderer.setClearColor(0x000000, 0); // Transparent
-              if (renderer.alphaFixPass) renderer.alphaFixPass.enabled = true;
-            } else {
-              scene.background = new THREE.Color('#050508'); // Dark aesthetic bg
-              renderer.setClearColor(0x050508, 1);
-              if (renderer.alphaFixPass) renderer.alphaFixPass.enabled = false;
+            // CRITICAL FIX: NEVER set the clear color or background to transparent during the render phase!
+            // Doing so breaks the Bloom additive blending and ruins the color profile.
+            // We keep it black, and exclusively use our alphaFixPass to cleanly mask out the background.
+            scene.background = new THREE.Color('#050508');
+            renderer.setClearColor(0x050508, 1);
+            
+            if (renderer.alphaFixPass) {
+                renderer.alphaFixPass.enabled = config.transparentBg;
             }
 
-            // Update Lighting
-            if (lightsRef.current.left) {
+            // Update Lighting Positions & Angles
+            if (lightsRef.current.left && lightsRef.current.right) {
+              const angleRad = parseFloat(config.lightAngle) * (Math.PI / 180);
+              const zDist = parseFloat(config.lightZ);
+              const height = parseFloat(config.lightHeight);
+              const radiusX = 15;
+
               lightsRef.current.left.color.set(config.color1);
               lightsRef.current.left.intensity = parseFloat(config.lightIntensity);
-            }
-            if (lightsRef.current.right) {
+              lightsRef.current.left.position.set(
+                  Math.cos(angleRad) * -radiusX,
+                  height,
+                  Math.sin(angleRad) * -radiusX + zDist
+              );
+
               lightsRef.current.right.color.set(config.color2);
               lightsRef.current.right.intensity = parseFloat(config.lightIntensity);
+              lightsRef.current.right.position.set(
+                  Math.cos(angleRad) * radiusX,
+                  -height,
+                  Math.sin(angleRad) * radiusX + zDist
+              );
             }
 
             // Update Bloom Intensity
@@ -302,10 +392,18 @@
               if (meshesRef.current.tagline) scene.remove(meshesRef.current.tagline);
 
               const matConfig = MATERIALS[config.material] || MATERIALS['Chrome'];
-              const textMaterial = new THREE.MeshStandardMaterial({
+              
+              // Upgraded to MeshPhysicalMaterial for advanced texturing (brushed metal, iridescence, clearcoat)
+              const textMaterial = new THREE.MeshPhysicalMaterial({
                 color: matConfig.color,
                 metalness: matConfig.metalness,
                 roughness: matConfig.roughness,
+                clearcoat: matConfig.clearcoat || 0,
+                clearcoatRoughness: matConfig.clearcoatRoughness || 0,
+                iridescence: matConfig.iridescence || 0,
+                iridescenceIOR: matConfig.iridescenceIOR || 1.3,
+                bumpMap: matConfig.bumpMap ? rendererRef.current.textures[matConfig.bumpMap] : null,
+                bumpScale: matConfig.bumpScale || 0
               });
 
               const textDepth = parseFloat(config.depth);
@@ -390,20 +488,23 @@
                       y *= (1 + Math.cos(normalizedX * Math.PI / 2) * config.envelopeBend);
                   }
 
-                  // Chaos (Death Metal Switchblade Spikes)
+                  // Chaos (Progressive Switchblades -> Body Distortion)
                   if (config.chaos > 0) {
-                      // High frequencies map out the density of the spikes across the word
                       const freq = 12.0 / size;
                       
-                      // Raising a sine wave to a very high odd power (like 15.0) forces the vast majority 
-                      // of the surface to remain flat (0), and creates violent, razor-sharp peaks (1 or -1).
-                      // This creates thorns/switchblades instead of messy, bubbly waves.
+                      // 1. Spikes: Trigger immediately at low chaos levels (high frequency, high odd power)
                       const spikeY = Math.pow(Math.sin(x * freq + y * 1.5), 15.0);
                       const spikeX = Math.pow(Math.cos(y * freq * 1.2 + x * 2.0), 15.0);
                       
-                      // Apply the spikes, scaling by the chaos slider
-                      y += spikeY * config.chaos * size * 1.2;
-                      pos.setX(i, x + spikeX * config.chaos * size * 0.6);
+                      // 2. Body Distortion: Only kicks in significantly when chaos > 0.5
+                      const bodyDistortionScale = Math.max(0, config.chaos - 0.5) * 2.0; 
+                      const bodyFreq = 1.5 / size;
+                      const bodyY = Math.sin(x * bodyFreq) * bodyDistortionScale;
+                      const bodyX = Math.cos(y * bodyFreq) * bodyDistortionScale;
+                      
+                      // Apply the combined distortion cleanly on the geometry
+                      y += (spikeY * config.chaos * size * 1.2) + (bodyY * size * 0.25);
+                      pos.setX(i, x + (spikeX * config.chaos * size * 0.6) + (bodyX * size * 0.25));
                   }
                   
                   pos.setY(i, y);
@@ -424,6 +525,11 @@
 
                 const mesh = new THREE.Mesh(mergedGeometry, textMaterial);
                 mesh.position.y = yOffset;
+                
+                // Apply User Rotations
+                mesh.rotation.x = parseFloat(config.textRotationX) * (Math.PI / 180);
+                mesh.rotation.y = parseFloat(config.textRotationY) * (Math.PI / 180);
+                
                 scene.add(mesh);
                 return mesh;
               };
@@ -494,8 +600,17 @@
               if (rendererRef.current.composer) {
                 // Ensure our mask is perfectly up to date for the export frame
                 if (rendererRef.current.alphaFixPass && rendererRef.current.alphaFixPass.enabled) {
+                    const oldBg = sceneRef.current.background;
+                    
+                    sceneRef.current.background = null;
+                    rendererRef.current.setClearColor(0x000000, 0);
+                    
                     rendererRef.current.setRenderTarget(rendererRef.current.maskTarget);
                     rendererRef.current.render(sceneRef.current, cameraRef.current);
+                    
+                    sceneRef.current.background = oldBg;
+                    rendererRef.current.setClearColor(0x050508, 1);
+                    
                     rendererRef.current.setRenderTarget(null);
                     rendererRef.current.alphaFixPass.uniforms.tMask.value = rendererRef.current.maskTarget.texture;
                 }
@@ -591,17 +706,36 @@
                   {/* Typography */}
                   <div>
                     <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Typography & Style</label>
-                    <select 
-                      name="font"
-                      value={config.font}
-                      onChange={handleChange}
-                      className="w-full bg-[#111116] border border-gray-800 rounded p-2 text-sm focus:border-cyan-500 outline-none transition-colors cursor-pointer mb-2"
-                    >
-                      {Object.keys(FONTS).map(f => (
-                        <option key={f} value={f}>{f}</option>
-                      ))}
-                    </select>
                     
+                    {/* Custom Live-Preview Font Dropdown */}
+                    <div className="relative">
+                      <div 
+                        className="w-full bg-[#111116] border border-gray-800 rounded p-2 text-sm focus:border-cyan-500 outline-none transition-colors cursor-pointer mb-2 flex justify-between items-center"
+                        onClick={() => setIsFontDropdownOpen(!isFontDropdownOpen)}
+                      >
+                        <span className="truncate pr-2">{config.font}</span>
+                        <span className="text-xs text-gray-500">▼</span>
+                      </div>
+                      
+                      {isFontDropdownOpen && (
+                        <div className="absolute top-[42px] left-0 w-full max-h-64 overflow-y-auto bg-[#1a1a24] border border-gray-700 rounded shadow-[0_10px_40px_rgba(0,0,0,0.8)] z-[100] flex flex-col">
+                          {Object.keys(FONTS).map(f => (
+                            <div 
+                              key={f}
+                              className={`px-3 py-2 text-sm cursor-pointer hover:bg-cyan-600 hover:text-white transition-colors border-b border-gray-800 last:border-none ${config.font === f ? 'bg-cyan-900 text-white font-bold' : 'text-gray-300'}`}
+                              onMouseEnter={() => setConfig(prev => ({...prev, font: f}))}
+                              onClick={() => {
+                                setConfig(prev => ({...prev, font: f}));
+                                setIsFontDropdownOpen(false);
+                              }}
+                            >
+                              {f}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
                     <select 
                       name="material"
                       value={config.material}
@@ -660,7 +794,7 @@
                       type="range" name="depth"
                       min="0.05" max="2.0" step="0.05" 
                       value={config.depth} onChange={handleChange}
-                      className="w-full accent-cyan-600"
+                      className="w-full accent-cyan-600 mb-2"
                     />
                   </div>
 
@@ -673,26 +807,36 @@
                       type="range" name="chaos"
                       min="0" max="1.5" step="0.1" 
                       value={config.chaos} onChange={handleChange}
-                      className="w-full accent-cyan-600"
+                      className="w-full accent-cyan-600 mb-2"
                     />
                   </div>
 
                   <div>
-                    <label className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase cursor-pointer mb-1">
-                      <input 
-                        type="checkbox" 
-                        name="enableBevel"
-                        checked={config.enableBevel} 
-                        onChange={handleChange}
-                        className="accent-cyan-600 w-4 h-4 cursor-pointer bg-gray-900 border-gray-800 rounded"
-                      />
-                      Enable 3D Bevel (Edges)
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between">
+                      <span>X-Axis Rotation</span>
+                      <span className="text-cyan-600">{config.textRotationX}°</span>
                     </label>
-                    <p className="text-[10px] text-gray-600 mb-2 leading-tight">
-                      Bevel math is now strictly clamped. You can safely enable this even on spiky fonts without infinite vertex explosions.
-                    </p>
+                    <input 
+                      type="range" name="textRotationX"
+                      min="-90" max="90" step="1" 
+                      value={config.textRotationX} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
                   </div>
-                  
+
+                  <div>
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between">
+                      <span>Y-Axis Rotation</span>
+                      <span className="text-cyan-600">{config.textRotationY}°</span>
+                    </label>
+                    <input 
+                      type="range" name="textRotationY"
+                      min="-90" max="90" step="1" 
+                      value={config.textRotationY} onChange={handleChange}
+                      className="w-full accent-cyan-600"
+                    />
+                  </div>
+
                   <div>
                     <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-2">
                       <span>Mesh Smoothness (Aliasing)</span>
@@ -726,6 +870,28 @@
                       type="range" name="lightIntensity"
                       min="0" max="30" step="1" 
                       value={config.lightIntensity} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
+
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-2">
+                      <span>Light Orbit Angle</span>
+                      <span className="text-cyan-600">{config.lightAngle}°</span>
+                    </label>
+                    <input 
+                      type="range" name="lightAngle"
+                      min="-180" max="180" step="1" 
+                      value={config.lightAngle} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
+
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-2">
+                      <span>Light Z-Distance</span>
+                      <span className="text-cyan-600">{config.lightZ}</span>
+                    </label>
+                    <input 
+                      type="range" name="lightZ"
+                      min="-20" max="20" step="1" 
+                      value={config.lightZ} onChange={handleChange}
                       className="w-full accent-cyan-600"
                     />
                   </div>
