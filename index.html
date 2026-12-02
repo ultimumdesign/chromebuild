@@ -607,7 +607,17 @@
 
           // Config Save/Load Handlers
           const handleSaveConfig = () => {
-            const data = JSON.stringify(config, null, 2);
+            // Grab current camera and controls state so reflections match perfectly
+            const currentCameraPos = cameraRef.current ? cameraRef.current.position.toArray() : [0, 0, 25];
+            const currentControlsTarget = controlsRef.current ? controlsRef.current.target.toArray() : [0, 0, 0];
+            
+            const exportData = {
+                ...config,
+                cameraPosition: currentCameraPos,
+                controlsTarget: currentControlsTarget
+            };
+
+            const data = JSON.stringify(exportData, null, 2);
             const blob = new Blob([data], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -626,7 +636,19 @@
             reader.onload = (event) => {
               try {
                 const parsed = JSON.parse(event.target.result);
-                setConfig(prev => ({ ...prev, ...parsed }));
+                
+                // Restore Camera Position and Orbit Target immediately
+                if (parsed.cameraPosition && cameraRef.current) {
+                    cameraRef.current.position.fromArray(parsed.cameraPosition);
+                }
+                if (parsed.controlsTarget && controlsRef.current) {
+                    controlsRef.current.target.fromArray(parsed.controlsTarget);
+                    controlsRef.current.update();
+                }
+                
+                // Filter out the camera data from the main React state so it doesn't pollute the config
+                const { cameraPosition, controlsTarget, ...configState } = parsed;
+                setConfig(prev => ({ ...prev, ...configState }));
               } catch (err) {
                 console.error("Failed to parse config", err);
               }
@@ -982,6 +1004,17 @@
                       type="range" name="lightZ"
                       min="-20" max="20" step="1" 
                       value={config.lightZ} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
+
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-2">
+                      <span>Light Height (Y-Axis)</span>
+                      <span className="text-cyan-600">{config.lightHeight}</span>
+                    </label>
+                    <input 
+                      type="range" name="lightHeight"
+                      min="-20" max="20" step="1" 
+                      value={config.lightHeight} onChange={handleChange}
                       className="w-full accent-cyan-600"
                     />
                   </div>
