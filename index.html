@@ -59,8 +59,8 @@
           'Rajdhani (Tech)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/rajdhani/Rajdhani-Bold.ttf', type: 'ttf' },
           'Share Tech Mono': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/sharetechmono/ShareTechMono-Regular.ttf', type: 'ttf' },
           'Audiowide (Future)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/audiowide/Audiowide-Regular.ttf', type: 'ttf' },
-          'Orbitron (Sci-Fi)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/orbitron/Orbitron-Regular.ttf', type: 'ttf' },
-          'Exo 2 (Space)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/exo2/Exo2-Bold.ttf', type: 'ttf' },
+          'Orbitron (Sci-Fi)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/orbitron/static/Orbitron-Regular.ttf', type: 'ttf' },
+          'Exo 2 (Space)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/exo2/static/Exo2-Bold.ttf', type: 'ttf' },
           'Quantico (Digital)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/quantico/Quantico-Bold.ttf', type: 'ttf' },
           'Electrolize (Tech)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/electrolize/Electrolize-Regular.ttf', type: 'ttf' },
           'Gothic Blackletter': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf', type: 'ttf' },
@@ -124,7 +124,9 @@
             lightZ: 5,
             lightHeight: 5,
             bloomIntensity: 1.2,
-            transparentBg: false
+            transparentBg: false,
+            exportWidth: 1920,
+            exportHeight: 1080
           });
 
           const [loading, setLoading] = useState(false);
@@ -139,6 +141,7 @@
           const meshesRef = useRef({ main: null, tagline: null });
           const lightsRef = useRef({ left: null, right: null });
           const fontCache = useRef({});
+          const fileInputRef = useRef(null);
 
           // 1. Initialize Three.js Scene
           useEffect(() => {
@@ -259,10 +262,10 @@
                         vec4 bloomed = texture2D(tDiffuse, vUv);
                         vec4 mask = texture2D(tMask, vUv);
                         
-                        // Output true colors without manual double-premultiplication.
-                        // This guarantees the darks stay rich and the color profile perfectly
-                        // matches the non-transparent version!
-                        gl_FragColor = vec4(bloomed.rgb, mask.a);
+                        // Output true colors by mathematically premultiplying the RGB by the Alpha mask.
+                        // This prevents the browser compositing engine from washing out the darks and 
+                        // perfectly preserves the intense colors of the non-transparent version!
+                        gl_FragColor = vec4(bloomed.rgb * mask.a, mask.a);
                     }
                 `
             });
@@ -602,12 +605,55 @@
 
           }, [config]);
 
-          // 3. Export PNG (Updated with Modal Fallback for iframe sandboxes)
+          // Config Save/Load Handlers
+          const handleSaveConfig = () => {
+            const data = JSON.stringify(config, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `chrome-forge-config-${Date.now()}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+          };
+
+          const handleLoadConfig = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              try {
+                const parsed = JSON.parse(event.target.result);
+                setConfig(prev => ({ ...prev, ...parsed }));
+              } catch (err) {
+                console.error("Failed to parse config", err);
+              }
+            };
+            reader.readAsText(file);
+            e.target.value = null; // reset input
+          };
+
+          // 3. Export PNG (Updated with Dimensions & Modal Fallback)
           const handleExportPNG = () => {
             if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
             
             try {
-              // Force a synchronous render immediately before capture to ensure the buffer is fresh
+              // Capture original dimensions
+              const origWidth = containerRef.current.clientWidth;
+              const origHeight = containerRef.current.clientHeight;
+              const exportW = parseInt(config.exportWidth) || origWidth;
+              const exportH = parseInt(config.exportHeight) || origHeight;
+
+              // Temporarily resize renderer for high-res export
+              cameraRef.current.aspect = exportW / exportH;
+              cameraRef.current.updateProjectionMatrix();
+              rendererRef.current.setSize(exportW, exportH);
+              rendererRef.current.composer.setSize(exportW, exportH);
+              if (rendererRef.current.maskTarget) rendererRef.current.maskTarget.setSize(exportW, exportH);
+
+              // Force a synchronous render immediately before capture
               if (rendererRef.current.composer) {
                 // Ensure our mask is perfectly up to date for the export frame
                 if (rendererRef.current.alphaFixPass && rendererRef.current.alphaFixPass.enabled) {
@@ -632,6 +678,13 @@
 
               // Grab the image data from the canvas
               const dataURL = rendererRef.current.domElement.toDataURL('image/png');
+
+              // Restore original responsive dimensions
+              cameraRef.current.aspect = origWidth / origHeight;
+              cameraRef.current.updateProjectionMatrix();
+              rendererRef.current.setSize(origWidth, origHeight);
+              rendererRef.current.composer.setSize(origWidth, origHeight);
+              if (rendererRef.current.maskTarget) rendererRef.current.maskTarget.setSize(origWidth, origHeight);
               
               // 1. Show it in the UI so the user can right-click save it (Bypasses all iframe download blocks)
               setExportedImage(dataURL);
@@ -950,6 +1003,26 @@
 
                 {/* Export Actions */}
                 <div className="mt-auto pt-6 flex flex-col gap-3">
+                  <div className="border-t border-gray-800 mb-2"></div>
+                  
+                  <div className="flex gap-2">
+                    <button onClick={handleSaveConfig} className="flex-1 py-2 bg-[#111116] border border-gray-700 hover:border-cyan-500 text-gray-400 hover:text-white text-xs font-bold uppercase tracking-widest rounded transition-colors">
+                      Save Config
+                    </button>
+                    <button onClick={() => fileInputRef.current?.click()} className="flex-1 py-2 bg-[#111116] border border-gray-700 hover:border-cyan-500 text-gray-400 hover:text-white text-xs font-bold uppercase tracking-widest rounded transition-colors">
+                      Load Config
+                    </button>
+                    <input type="file" accept=".json" ref={fileInputRef} onChange={handleLoadConfig} className="hidden" />
+                  </div>
+
+                  <label className="text-xs font-bold text-gray-500 uppercase flex justify-between mt-2">
+                    <span>Export Dimensions (W x H)</span>
+                  </label>
+                  <div className="flex gap-2 mb-2">
+                    <input type="number" name="exportWidth" value={config.exportWidth} onChange={handleChange} className="w-1/2 bg-[#111116] border border-gray-800 rounded p-2 text-sm text-center focus:border-cyan-500 outline-none" />
+                    <input type="number" name="exportHeight" value={config.exportHeight} onChange={handleChange} className="w-1/2 bg-[#111116] border border-gray-800 rounded p-2 text-sm text-center focus:border-cyan-500 outline-none" />
+                  </div>
+
                   <label className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase cursor-pointer mb-2">
                     <input 
                       type="checkbox" 
