@@ -126,7 +126,7 @@
             lightHeight: 5,
             bloomIntensity: 1.2,
             bloomRadius: 0.5,      // New Bloom Control
-            bloomThreshold: 0.1,   // New Bloom Control
+            bloomThreshold: 0.8,   // Adjusted default from 0.1 to 0.8 to prevent early explosion
             transparentBg: false,
             exportWidth: 1920,
             exportHeight: 1080
@@ -181,7 +181,7 @@
             // Post-Processing (Bloom for that sick metal glow)
             const renderScene = new RenderPass(scene, camera);
             const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
-            bloomPass.threshold = 0.1;
+            bloomPass.threshold = 0.8;
             bloomPass.strength = 1.2;
             bloomPass.radius = 0.5;
             
@@ -243,6 +243,8 @@
                 type: THREE.HalfFloatType
             });
             rendererRef.current.maskTarget = maskTarget;
+            // FIX: Force toneMapped to false so the mask stays a mathematically perfect 1.0 and doesn't crush the brightness
+            rendererRef.current.maskMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
 
             // FIX: Bulletproof custom ShaderPass to force Alpha transparency on Bloom Glow
             const alphaFixPass = new ShaderPass({
@@ -265,10 +267,16 @@
                         vec4 bloomed = texture2D(tDiffuse, vUv);
                         vec4 mask = texture2D(tMask, vUv);
                         
-                        // Output true colors by mathematically premultiplying the RGB by the Alpha mask.
-                        // This prevents the browser compositing engine from washing out the darks and 
-                        // perfectly preserves the intense colors of the non-transparent version!
-                        gl_FragColor = vec4(bloomed.rgb * mask.a, mask.a);
+                        // Use the pure un-tonemapped color channel as the absolute mask.
+                        float solidAlpha = mask.r;
+                        
+                        // CRITICAL TRUE-COLOR FIX:
+                        // 1. By using smoothstep, rgbMultiplier becomes 1.0 for the text and edges, 
+                        //    passing the original color unaltered so dark metals NEVER double-darken or wash out.
+                        // 2. It strictly zeroes out at 0.0 for the background, preventing glow bleed.
+                        float rgbMultiplier = smoothstep(0.0, 0.01, solidAlpha);
+                        
+                        gl_FragColor = vec4(bloomed.rgb * rgbMultiplier, solidAlpha);
                     }
                 `
             });
@@ -301,17 +309,21 @@
                 // If transparency is enabled, capture the pure unbloomed geometry first to use as a mask
                 if (rendererRef.current.alphaFixPass.enabled) {
                     const oldBg = scene.background;
+                    const oldOverride = scene.overrideMaterial;
                     
                     // Force background to be perfectly transparent during mask generation to prevent bloom smudging
+                    // AND override material to a pure basic solid to prevent PBR reflections from corrupting the alpha channel!
                     scene.background = null;
+                    scene.overrideMaterial = rendererRef.current.maskMaterial;
                     renderer.setClearColor(0x000000, 0);
                     
                     renderer.setRenderTarget(rendererRef.current.maskTarget);
                     renderer.render(scene, camera);
                     
-                    // Restore solid black background so Bloom math operates correctly
+                    // Restore solid black background and original materials so Bloom math operates correctly
                     scene.background = oldBg;
-                    renderer.setClearColor(0x050508, 1);
+                    scene.overrideMaterial = oldOverride;
+                    renderer.setClearColor(rendererRef.current.alphaFixPass.enabled ? 0x000000 : 0x050508, 1);
                     
                     renderer.setRenderTarget(null); // Reset to default screen target
                     rendererRef.current.alphaFixPass.uniforms.tMask.value = rendererRef.current.maskTarget.texture;
@@ -355,11 +367,15 @@
             if (!scene || !renderer) return;
 
             // Handle Background Transparency
-            // CRITICAL FIX: NEVER set the clear color or background to transparent during the render phase!
-            // Doing so breaks the Bloom additive blending and ruins the color profile.
-            // We keep it black, and exclusively use our alphaFixPass to cleanly mask out the background.
-            scene.background = new THREE.Color('#050508');
-            renderer.setClearColor(0x050508, 1);
+            // CRITICAL FIX: Render over PURE BLACK when transparent so the premultiplied alpha math is flawless.
+            // This prevents the #050508 aesthetic background from slightly greying out the transparent edges.
+            if (config.transparentBg) {
+                scene.background = new THREE.Color('#000000');
+                renderer.setClearColor(0x000000, 1);
+            } else {
+                scene.background = new THREE.Color('#050508');
+                renderer.setClearColor(0x050508, 1);
+            }
             
             if (renderer.alphaFixPass) {
                 renderer.alphaFixPass.enabled = config.transparentBg;
@@ -709,15 +725,18 @@
                 // Ensure our mask is perfectly up to date for the export frame
                 if (rendererRef.current.alphaFixPass && rendererRef.current.alphaFixPass.enabled) {
                     const oldBg = sceneRef.current.background;
+                    const oldOverride = sceneRef.current.overrideMaterial;
                     
                     sceneRef.current.background = null;
+                    sceneRef.current.overrideMaterial = rendererRef.current.maskMaterial;
                     rendererRef.current.setClearColor(0x000000, 0);
                     
                     rendererRef.current.setRenderTarget(rendererRef.current.maskTarget);
                     rendererRef.current.render(sceneRef.current, cameraRef.current);
                     
                     sceneRef.current.background = oldBg;
-                    rendererRef.current.setClearColor(0x050508, 1);
+                    sceneRef.current.overrideMaterial = oldOverride;
+                    rendererRef.current.setClearColor(config.transparentBg ? 0x000000 : 0x050508, 1);
                     
                     rendererRef.current.setRenderTarget(null);
                     rendererRef.current.alphaFixPass.uniforms.tMask.value = rendererRef.current.maskTarget.texture;
@@ -1088,7 +1107,7 @@
                     </label>
                     <input 
                       type="range" name="bloomThreshold"
-                      min="0" max="1" step="0.05" 
+                      min="0" max="1" step="0.01" 
                       value={config.bloomThreshold} onChange={handleChange}
                       className="w-full accent-cyan-600"
                     />
