@@ -104,6 +104,9 @@
             tagline: 'SMART OBJECTS',
             font: 'Sci-Fi Base',
             material: 'Chrome',
+            textureDepth: 1.0,
+            overlayColor: '#ff0000',
+            overlayOpacity: 0.0,
             depth: 0.1,
             chaos: 0.0,
             enableBevel: false,
@@ -256,10 +259,10 @@
                         vec4 bloomed = texture2D(tDiffuse, vUv);
                         vec4 mask = texture2D(tMask, vUv);
                         
-                        // WebGL expects Premultiplied Alpha! If we just output mask.a without multiplying RGB, 
-                        // the browser composites it wrong and kills/washes out the glowing colors.
-                        // By multiplying bloomed.rgb * mask.a, the colors stay vibrant and intense on export!
-                        gl_FragColor = vec4(bloomed.rgb * mask.a, mask.a);
+                        // Output true colors without manual double-premultiplication.
+                        // This guarantees the darks stay rich and the color profile perfectly
+                        // matches the non-transparent version!
+                        gl_FragColor = vec4(bloomed.rgb, mask.a);
                     }
                 `
             });
@@ -393,9 +396,16 @@
 
               const matConfig = MATERIALS[config.material] || MATERIALS['Chrome'];
               
+              // Handle custom color overlay blending
+              const baseColor = new THREE.Color(matConfig.color);
+              if (parseFloat(config.overlayOpacity) > 0) {
+                  const overlay = new THREE.Color(config.overlayColor);
+                  baseColor.lerp(overlay, parseFloat(config.overlayOpacity));
+              }
+              
               // Upgraded to MeshPhysicalMaterial for advanced texturing (brushed metal, iridescence, clearcoat)
               const textMaterial = new THREE.MeshPhysicalMaterial({
-                color: matConfig.color,
+                color: baseColor,
                 metalness: matConfig.metalness,
                 roughness: matConfig.roughness,
                 clearcoat: matConfig.clearcoat || 0,
@@ -403,7 +413,7 @@
                 iridescence: matConfig.iridescence || 0,
                 iridescenceIOR: matConfig.iridescenceIOR || 1.3,
                 bumpMap: matConfig.bumpMap ? rendererRef.current.textures[matConfig.bumpMap] : null,
-                bumpScale: matConfig.bumpScale || 0
+                bumpScale: (matConfig.bumpScale || 0.2) * parseFloat(config.textureDepth)
               });
 
               const textDepth = parseFloat(config.depth);
@@ -492,9 +502,10 @@
                   if (config.chaos > 0) {
                       const freq = 12.0 / size;
                       
-                      // 1. Spikes: Trigger immediately at low chaos levels (high frequency, high odd power)
-                      const spikeY = Math.pow(Math.sin(x * freq + y * 1.5), 15.0);
-                      const spikeX = Math.pow(Math.cos(y * freq * 1.2 + x * 2.0), 15.0);
+                      // 1. Spikes: Trigger immediately at low chaos levels.
+                      // Using a massive odd power (61.0) and high frequency to create razor-sharp, ultra-thin needles instead of chunky spikes.
+                      const spikeY = Math.pow(Math.sin(x * freq * 1.8 + y * 2.2), 61.0);
+                      const spikeX = Math.pow(Math.cos(y * freq * 1.8 + x * 2.2), 61.0);
                       
                       // 2. Body Distortion: Only kicks in significantly when chaos > 0.5
                       const bodyDistortionScale = Math.max(0, config.chaos - 0.5) * 2.0; 
@@ -502,9 +513,9 @@
                       const bodyY = Math.sin(x * bodyFreq) * bodyDistortionScale;
                       const bodyX = Math.cos(y * bodyFreq) * bodyDistortionScale;
                       
-                      // Apply the combined distortion cleanly on the geometry
-                      y += (spikeY * config.chaos * size * 1.2) + (bodyY * size * 0.25);
-                      pos.setX(i, x + (spikeX * config.chaos * size * 0.6) + (bodyX * size * 0.25));
+                      // Apply the combined distortion cleanly on the geometry (multiplied up for extra reach)
+                      y += (spikeY * config.chaos * size * 1.8) + (bodyY * size * 0.25);
+                      pos.setX(i, x + (spikeX * config.chaos * size * 0.9) + (bodyX * size * 0.25));
                   }
                   
                   pos.setY(i, y);
@@ -746,6 +757,32 @@
                         <option key={m} value={m}>{m} Material</option>
                       ))}
                     </select>
+
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-3">
+                      <span>Texture Depth (Bump)</span>
+                      <span className="text-cyan-600">{config.textureDepth}x</span>
+                    </label>
+                    <input 
+                      type="range" name="textureDepth"
+                      min="0" max="3" step="0.1" 
+                      value={config.textureDepth} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
+
+                    <div className="flex items-center gap-3 mt-4 mb-2">
+                      <input type="color" name="overlayColor" value={config.overlayColor} onChange={handleChange} className="w-8 h-8 rounded cursor-pointer bg-transparent border-none p-0" />
+                      <span className="text-xs font-bold text-gray-500 uppercase flex-1">Color Overlay</span>
+                    </div>
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between">
+                      <span>Overlay Opacity</span>
+                      <span className="text-cyan-600">{config.overlayOpacity}</span>
+                    </label>
+                    <input 
+                      type="range" name="overlayOpacity"
+                      min="0" max="1" step="0.05" 
+                      value={config.overlayOpacity} onChange={handleChange}
+                      className="w-full accent-cyan-600"
+                    />
                   </div>
 
                   <div className="border-t border-gray-800 my-2"></div>
