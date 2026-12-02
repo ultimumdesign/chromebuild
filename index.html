@@ -109,6 +109,7 @@
             overlayOpacity: 0.0,
             depth: 0.1,
             chaos: 0.0,
+            chaosStyle: 'switchblade', // New chaos algorithm selector
             enableBevel: false,
             envelopeType: 'none',
             envelopeBend: 0.5,
@@ -124,6 +125,8 @@
             lightZ: 5,
             lightHeight: 5,
             bloomIntensity: 1.2,
+            bloomRadius: 0.5,      // New Bloom Control
+            bloomThreshold: 0.1,   // New Bloom Control
             transparentBg: false,
             exportWidth: 1920,
             exportHeight: 1080
@@ -384,11 +387,14 @@
                   -height,
                   Math.sin(angleRad) * radiusX + zDist
               );
-            }
+            } // <--- Added missing closing brace here
 
-            // Update Bloom Intensity
+            // Update Bloom Intensity, Radius, and Threshold
             if (renderer.composer && renderer.composer.passes.length > 1) {
-               renderer.composer.passes[1].strength = parseFloat(config.bloomIntensity);
+               const bloomPass = renderer.composer.passes[1];
+               bloomPass.strength = parseFloat(config.bloomIntensity);
+               bloomPass.radius = parseFloat(config.bloomRadius);
+               bloomPass.threshold = parseFloat(config.bloomThreshold);
             }
 
             // Load Font and Generate Text
@@ -501,24 +507,47 @@
                       y *= (1 + Math.cos(normalizedX * Math.PI / 2) * config.envelopeBend);
                   }
 
-                  // Chaos (Progressive Switchblades -> Body Distortion)
+                  // Multi-Algorithmic Chaos Engine
                   if (config.chaos > 0) {
-                      const freq = 12.0 / size;
+                      const chaosAmt = parseFloat(config.chaos);
+                      const chaosCurved = Math.pow(chaosAmt, 1.5); // Exponential ease-in to prevent early explosion
                       
-                      // 1. Spikes: Trigger immediately at low chaos levels.
-                      // Using a massive odd power (61.0) and high frequency to create razor-sharp, ultra-thin needles instead of chunky spikes.
-                      const spikeY = Math.pow(Math.sin(x * freq * 1.8 + y * 2.2), 61.0);
-                      const spikeX = Math.pow(Math.cos(y * freq * 1.8 + x * 2.2), 61.0);
-                      
-                      // 2. Body Distortion: Only kicks in significantly when chaos > 0.5
-                      const bodyDistortionScale = Math.max(0, config.chaos - 0.5) * 2.0; 
-                      const bodyFreq = 1.5 / size;
-                      const bodyY = Math.sin(x * bodyFreq) * bodyDistortionScale;
-                      const bodyX = Math.cos(y * bodyFreq) * bodyDistortionScale;
-                      
-                      // Apply the combined distortion cleanly on the geometry (multiplied up for extra reach)
-                      y += (spikeY * config.chaos * size * 1.8) + (bodyY * size * 0.25);
-                      pos.setX(i, x + (spikeX * config.chaos * size * 0.9) + (bodyX * size * 0.25));
+                      if (config.chaosStyle === 'switchblade') {
+                          const freq = 12.0 / size;
+                          
+                          // 1. Spikes: Trigger smoothly but stay razor thin (Power 91.0 forces it to be a needle)
+                          const spikeY = Math.pow(Math.sin(x * freq * 1.8 + y * 2.2), 91.0);
+                          const spikeX = Math.pow(Math.cos(y * freq * 1.8 + x * 2.2), 91.0);
+                          
+                          // 2. Body Distortion: Completely delayed until chaos crosses 0.85 threshold
+                          const bodyDistortionScale = Math.max(0, chaosAmt - 0.85) * 3.5; 
+                          const bodyFreq = 1.5 / size;
+                          const bodyY = Math.sin(x * bodyFreq) * bodyDistortionScale;
+                          const bodyX = Math.cos(y * bodyFreq) * bodyDistortionScale;
+                          
+                          y += (spikeY * chaosCurved * size * 2.2) + (bodyY * size * 0.25);
+                          pos.setX(i, x + (spikeX * chaosCurved * size * 1.2) + (bodyX * size * 0.25));
+                          
+                      } else if (config.chaosStyle === 'meltdown') {
+                          // Simulates dripping, melting liquid metal
+                          const dripFreq = 3.5 / size;
+                          const drip = Math.pow(Math.max(0, Math.sin(x * dripFreq + y)), 3.0); // Only drip down, never up
+                          y -= drip * chaosCurved * size * 1.2;
+                          // Bulge outward slightly at the drips
+                          pos.setX(i, x + (Math.sin(y * 4.0) * chaosCurved * size * 0.15));
+                          
+                      } else if (config.chaosStyle === 'glitch') {
+                          // Digital slicing & block shifting
+                          const sliceFreq = 8.0 / size;
+                          const band = Math.floor(y * sliceFreq);
+                          // Deterministic shift based on the Y-band
+                          const shift = Math.sin(band * 45.123) * chaosCurved * size * 0.6;
+                          
+                          // Only shift certain horizontal bands
+                          if (Math.abs(Math.sin(band * 12.34)) > 0.4) {
+                              pos.setX(i, x + shift);
+                          }
+                      }
                   }
                   
                   pos.setY(i, y);
@@ -921,6 +950,17 @@
                       value={config.chaos} onChange={handleChange}
                       className="w-full accent-cyan-600 mb-2"
                     />
+                    
+                    <select 
+                      name="chaosStyle"
+                      value={config.chaosStyle}
+                      onChange={handleChange}
+                      className="w-full bg-[#111116] border border-gray-800 rounded p-2 text-sm focus:border-cyan-500 outline-none transition-colors cursor-pointer mb-2"
+                    >
+                      <option value="switchblade">Switchblade (Needles)</option>
+                      <option value="meltdown">Meltdown (Dripping)</option>
+                      <option value="glitch">Digital Glitch (Slicing)</option>
+                    </select>
                   </div>
 
                   <div>
@@ -1028,6 +1068,28 @@
                       type="range" name="bloomIntensity"
                       min="0" max="3" step="0.1" 
                       value={config.bloomIntensity} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
+
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-2">
+                      <span>Bloom Spread (Radius)</span>
+                      <span className="text-cyan-600">{config.bloomRadius}</span>
+                    </label>
+                    <input 
+                      type="range" name="bloomRadius"
+                      min="0" max="1.5" step="0.1" 
+                      value={config.bloomRadius} onChange={handleChange}
+                      className="w-full accent-cyan-600 mb-2"
+                    />
+
+                    <label className="text-xs font-bold text-gray-500 uppercase mb-1 flex justify-between mt-2">
+                      <span>Bloom Target (Threshold)</span>
+                      <span className="text-cyan-600">{config.bloomThreshold}</span>
+                    </label>
+                    <input 
+                      type="range" name="bloomThreshold"
+                      min="0" max="1" step="0.05" 
+                      value={config.bloomThreshold} onChange={handleChange}
                       className="w-full accent-cyan-600"
                     />
                   </div>
